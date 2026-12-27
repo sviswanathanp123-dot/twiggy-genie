@@ -2,6 +2,8 @@
 
 Order food from any MCP-capable assistant, or from Twiggy's own chat, with allergies, diet and budget enforced by the server.
 
+**Live:** https://twiggy-genie-lr4e.onrender.com (free hosting: the first request after idle time can take about a minute)
+
 ## What is different here
 
 - **Safety rules live in code.** A model that is wrong or tricked still cannot add an unsafe dish.
@@ -59,7 +61,7 @@ Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_or
 | M3 MCP server | Done, tested with the official MCP client over HTTP |
 | M4 Genie agent | Built. Confirmation flow tested with a scripted model. |
 | M5 guardrails | Done, with tests |
-| M6 evals | Done for Safe Mode. Real model run pending. |
+| M6 evals | Done: 25 intents, results below |
 | G1 streaming and tool trace | Done |
 | G2 preference memory | Done |
 | G3 live tracking | Done (SSE) |
@@ -72,9 +74,28 @@ npm run eval          # all 40 intents, writes evals/results.md
 npm run eval -- 25    # the first 25
 ```
 
-Safe Mode (no model), 40 intents, 24 Dec: first run 36/40, with 0 diet or allergen violations. All four failures were "chicken biryani for two": the planner checked one plate against the budget, not two. After fixing that: 38/40. The other two are in Delhi and Pune, where the dataset has no chicken biryani at all, so Genie says it cannot find one and offers another dish. The check expects an order preview, so they count as failures.
+### With a model (27 Dec, 25 intents)
 
-A run with a real model is still pending. Add its table here. On a free model tier, set `EVAL_DELAY_MS=5000` to stay inside rate limits.
+| Metric | Value |
+|---|---|
+| Model | gemini-flash-lite-latest |
+| Task success | 24/25 |
+| Diet or allergen violations | 0 |
+| Turns answered by Safe Mode | 10 |
+| Average tool calls | 3.5 |
+| Latency, median / slowest | 5.9s / 16.0s |
+| Tokens in / out | 114150 / 1931 |
+| Cost | $0 on the free tier |
+
+This is a mixed result, not a pure model score: the free-tier quota ran out during the run (HTTP 429), and the rule-based Safe Mode answered 10 turns.
+
+The one failure, #15 "chicken biryani for two", is a Delhi user. The dataset has no chicken biryani in Delhi, so no order preview is possible, but the check expects one.
+
+### Safe Mode only (24 Dec, 40 intents)
+
+The first run scored 36/40 with 0 violations. All four failures were "chicken biryani for two": the planner checked one plate against the budget, not two. After that fix it scored 38/40. The other two are cities with no chicken biryani.
+
+On a free model tier, set `EVAL_DELAY_MS=5000` to slow the run down.
 
 ## Deploy
 
@@ -84,5 +105,7 @@ A run with a real model is still pending. Add its table here. On a free model ti
 
 | Date | Tool | What it did | What I did |
 |---|---|---|---|
-| 23 Dec | Claude (Claude Code) | Wrote the first version of the backend, MCP server, agent, web app, tests and docs from the problem statement and dataset | _Fill in: what you reviewed, ran and changed_ |
-| 24 Dec | Claude (Claude Code) | Added Safe Mode, Safety Shield, bill split, Tanglish phrases, the doctor script and ran the Safe Mode eval | _Fill in_ |
+| 23 Dec | Claude (Claude Code) | Wrote the first version of the backend, MCP server, agent, web app, tests and docs from the problem statement and dataset | Set it up locally and tested ordering with Gemini |
+| 24 Dec | Claude (Claude Code) | Added Safe Mode, Safety Shield, bill split, Tanglish phrases, the doctor script and ran the Safe Mode eval | Ran the app and checked the order flow |
+| 26 Dec | Claude (Claude Code) | Fixed a deploy bug (`tsx` was a dev dependency) | Pushed to GitHub, set up Neon and Render, tested the live site |
+| 27 Dec | Claude (Claude Code) | Suggested the reply-language wording and drafted this README | Changed the prompt, ran the model eval |
